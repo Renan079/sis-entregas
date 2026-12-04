@@ -29,6 +29,7 @@ const filtros = reactive({
   regiao_id: null as number | null,
   status: '' as StatusEntrega | '',
   prioridade: '' as PrioridadeEntrega | '',
+  alerta_prazo: '' as 'atrasadas' | 'proximas' | '',
   ordem: 'antigas' as 'antigas' | 'recentes',
 })
 
@@ -42,6 +43,7 @@ async function carregarEntregas(page = 1) {
       regiao_id: filtros.regiao_id,
       status: filtros.status,
       prioridade: filtros.prioridade,
+      alerta_prazo: filtros.alerta_prazo,
       ordem: filtros.ordem,
       page,
     })
@@ -123,6 +125,7 @@ function limparFiltros() {
   filtros.regiao_id = null
   filtros.status = ''
   filtros.prioridade = ''
+  filtros.alerta_prazo = ''
   filtros.ordem = 'antigas'
 
   carregarEntregas(1)
@@ -151,6 +154,40 @@ function prioridadeLabel(prioridade: PrioridadeEntrega) {
   }
 
   return labels[prioridade]
+}
+
+function formatarDataIso(dataIso: string) {
+  const partes = dataIso.split('-').map(Number)
+  if (partes.length !== 3 || partes.some(Number.isNaN)) {
+    return dataIso
+  }
+
+  const data = new Date(partes[0]!, partes[1]! - 1, partes[2]!)
+  return new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+  }).format(data)
+}
+
+function textoAlertaPrazo(entrega: Entrega): string | null {
+  if (!entrega.status_prazo) {
+    return null
+  }
+
+  const dias = entrega.dias_para_prazo
+
+  if (entrega.status_prazo === 'ATRASADA') {
+    const atraso = dias !== null ? Math.abs(dias) : null
+    return atraso ? `Atrasada (${atraso}d)` : 'Atrasada'
+  }
+
+  if (entrega.status_prazo === 'PROXIMA') {
+    if (dias === 0) return 'Vence hoje'
+    if (dias === 1) return 'Vence amanhã'
+    if (dias !== null && dias > 1) return `Vence em ${dias}d`
+    return 'Prazo próximo'
+  }
+
+  return null
 }
 
 function formatarDataLancamento(data: string) {
@@ -294,6 +331,12 @@ onMounted(async () => {
           <option value="URGENTE">Urgente</option>
         </select>
 
+        <select v-model="filtros.alerta_prazo">
+          <option value="">Todos os prazos</option>
+          <option value="atrasadas">Atrasadas</option>
+          <option value="proximas">Prazo próximo (até 2d)</option>
+        </select>
+
         <button
           class="botao primario"
           type="submit"
@@ -365,6 +408,7 @@ onMounted(async () => {
             <tr>
               <th>Pedido</th>
               <th>Lançada em</th>
+              <th>Previsão</th>
               <th>Cliente</th>
               <th>Região</th>
               <th>Endereço</th>
@@ -403,6 +447,26 @@ onMounted(async () => {
                   class="tempo-lancamento"
                 >
                   {{ tempoDesdeLancamento(entrega.created_at) }}
+                </span>
+              </td>
+
+              <td class="data-lancamento">
+                <strong v-if="entrega.data_prevista">
+                  {{ formatarDataIso(entrega.data_prevista) }}
+                </strong>
+                <small
+                  v-else
+                  class="secundario-texto"
+                >
+                  Sem previsão
+                </small>
+
+                <span
+                  v-if="textoAlertaPrazo(entrega)"
+                  class="badge-prazo"
+                  :class="entrega.status_prazo?.toLowerCase()"
+                >
+                  {{ textoAlertaPrazo(entrega) }}
                 </span>
               </td>
 
@@ -506,3 +570,26 @@ onMounted(async () => {
 </template>
 
 <style scoped src="../../styles/pages/entrega/entregas.css"></style>
+
+<style scoped>
+.badge-prazo {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.badge-prazo.atrasada {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.badge-prazo.proxima {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+</style>

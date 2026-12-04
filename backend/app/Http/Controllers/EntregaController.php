@@ -26,6 +26,25 @@ class EntregaController extends Controller
                 'itens',
             ])
 
+            ->when($request->filled('alerta_prazo'), function ($query) use ($request) {
+                $alerta = $request->string('alerta_prazo')->toString();
+                $hoje = now()->toDateString();
+                $limiteProximo = now()->addDays(2)->toDateString();
+
+                $query->whereNotIn('status', [
+                    StatusEntrega::CONCLUIDA->value,
+                    StatusEntrega::CANCELADA->value,
+                ]);
+
+                if ($alerta === 'atrasadas') {
+                    $query->whereDate('data_prevista', '<', $hoje);
+                } elseif ($alerta === 'proximas') {
+                    $query
+                        ->whereDate('data_prevista', '>=', $hoje)
+                        ->whereDate('data_prevista', '<=', $limiteProximo);
+                }
+            })
+
             ->when($request->filled('busca'), function ($query) use ($request) {
                 $busca = $request->string('busca')->toString();
 

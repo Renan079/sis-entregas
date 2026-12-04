@@ -22,6 +22,12 @@ class UpdateEntregaRequest extends FormRequest
                 'max:100',
             ],
 
+            'data_prevista' => [
+                'sometimes',
+                'nullable',
+                'date',
+            ],
+
             'cliente_id' => [
                 'sometimes',
                 'nullable',

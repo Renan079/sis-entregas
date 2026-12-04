@@ -13,6 +13,11 @@ export type PrioridadeEntrega =
   | 'ALTA'
   | 'URGENTE'
 
+export type StatusPrazoEntrega =
+  | 'ATRASADA'
+  | 'PROXIMA'
+  | 'NO_PRAZO'
+
 export interface EntregaCliente {
   id: number
   nome: string
@@ -49,6 +54,9 @@ export interface Entrega {
   referencia: string | null
 
   prioridade: PrioridadeEntrega
+  data_prevista: string | null
+  status_prazo: StatusPrazoEntrega | null
+  dias_para_prazo: number | null
   status: StatusEntrega
 
   observacao: string | null
@@ -81,6 +89,7 @@ export interface EntregaForm {
   referencia?: string | null
 
   prioridade?: PrioridadeEntrega
+  data_prevista?: string | null
   observacao?: string | null
 
   itens: EntregaItemForm[]

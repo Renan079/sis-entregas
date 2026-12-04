@@ -2,13 +2,41 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\StatusEntrega;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 class EntregaResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $dataPrevistaFormatada = $this->data_prevista
+            ? $this->data_prevista->format('Y-m-d')
+            : null;
+
+        $statusEncerrada = in_array($this->status, [
+            StatusEntrega::CONCLUIDA,
+            StatusEntrega::CANCELADA,
+        ], true);
+
+        $statusPrazo = null;
+        $diasParaPrazo = null;
+
+        if ($this->data_prevista && ! $statusEncerrada) {
+            $hoje = Carbon::today();
+            $prevista = Carbon::parse($dataPrevistaFormatada)->startOfDay();
+            $diasParaPrazo = (int) $hoje->diffInDays($prevista, false);
+
+            if ($diasParaPrazo < 0) {
+                $statusPrazo = 'ATRASADA';
+            } elseif ($diasParaPrazo <= 2) {
+                $statusPrazo = 'PROXIMA';
+            } else {
+                $statusPrazo = 'NO_PRAZO';
+            }
+        }
+
         return [
             'id' => $this->id,
 
@@ -38,6 +66,9 @@ class EntregaResource extends JsonResource
             'referencia' => $this->referencia,
 
             'prioridade' => $this->prioridade,
+            'data_prevista' => $dataPrevistaFormatada,
+            'status_prazo' => $statusPrazo,
+            'dias_para_prazo' => $diasParaPrazo,
 
             'status' => $this->status instanceof \BackedEnum
                 ? $this->status->value

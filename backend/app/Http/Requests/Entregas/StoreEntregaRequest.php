@@ -21,6 +21,11 @@ class StoreEntregaRequest extends FormRequest
                 'max:100',
             ],
 
+            'data_prevista' => [
+                'nullable',
+                'date',
+            ],
+
             'documento_importado_id' => [
                 'nullable',
                 'integer',

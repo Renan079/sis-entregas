@@ -57,6 +57,58 @@ const bloqueada = computed(() => {
   return status === 'CONCLUIDA' || status === 'CANCELADA'
 })
 
+const alertaDataPrevista = computed(() => {
+  const dataStr = formulario.data_prevista
+  if (!dataStr || bloqueada.value) {
+    return null
+  }
+
+  const [ano, mes, dia] = dataStr.split('-').map(Number)
+  if (!ano || !mes || !dia) {
+    return null
+  }
+
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+
+  const prevista = new Date(ano, mes - 1, dia)
+  prevista.setHours(0, 0, 0, 0)
+
+  const diffDias = Math.round(
+    (prevista.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24),
+  )
+
+  if (diffDias < 0) {
+    const diasAtraso = Math.abs(diffDias)
+    return {
+      tipo: 'atrasada' as const,
+      texto:
+        diasAtraso === 1
+          ? 'Atenção: esta data prevista está atrasada em 1 dia.'
+          : `Atenção: esta data prevista está atrasada em ${diasAtraso} dias.`,
+    }
+  }
+
+  if (diffDias === 0) {
+    return {
+      tipo: 'proxima' as const,
+      texto: 'Aviso: a entrega vence hoje.',
+    }
+  }
+
+  if (diffDias <= 2) {
+    return {
+      tipo: 'proxima' as const,
+      texto:
+        diffDias === 1
+          ? 'Aviso: prazo próximo — entrega prevista para amanhã.'
+          : `Aviso: prazo próximo — entrega prevista em ${diffDias} dias.`,
+    }
+  }
+
+  return null
+})
+
 function novoItem(): EntregaItemForm {
   return {
     codigo_produto: '',
@@ -78,6 +130,7 @@ function criarFormularioVazio(): EntregaForm {
     endereco: '',
     referencia: '',
     prioridade: 'NORMAL',
+    data_prevista: '',
     observacao: '',
     itens: [novoItem()],
   }
@@ -105,6 +158,7 @@ function preencherFormulario(entrega: Entrega) {
   formulario.endereco = entrega.endereco
   formulario.referencia = entrega.referencia ?? ''
   formulario.prioridade = entrega.prioridade
+  formulario.data_prevista = entrega.data_prevista ?? ''
   formulario.observacao = entrega.observacao ?? ''
 
   formulario.itens = entrega.itens.map((item) => ({
@@ -356,6 +410,8 @@ function montarDados(): EntregaForm | null {
     referencia:
       formulario.referencia?.trim() || null,
     prioridade: formulario.prioridade,
+    data_prevista:
+      formulario.data_prevista || null,
     observacao:
       formulario.observacao?.trim() || null,
     itens: formulario.itens.map((item) => ({
@@ -568,6 +624,22 @@ onMounted(carregarPagina)
             </div>
 
             <div class="campo">
+              <label>Data prevista</label>
+
+              <input
+                v-model="formulario.data_prevista"
+                type="date"
+              />
+
+              <p
+                v-if="alertaDataPrevista"
+                :class="['alerta-prazo', alertaDataPrevista.tipo]"
+              >
+                {{ alertaDataPrevista.texto }}
+              </p>
+            </div>
+
+            <div class="campo">
               <label>Endereço *</label>
 
               <input
@@ -753,6 +825,26 @@ onMounted(carregarPagina)
 <style scoped src="../../styles/pages/entrega/entrega-formulario.css"></style>
 
 <style scoped>
+.alerta-prazo {
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.alerta-prazo.atrasada {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.alerta-prazo.proxima {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

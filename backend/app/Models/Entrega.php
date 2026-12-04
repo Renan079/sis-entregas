@@ -24,6 +24,7 @@ class Entrega extends Model
         'endereco',
         'referencia',
         'prioridade',
+        'data_prevista',
         'status',
         'observacao',
         'criado_por',
@@ -33,6 +34,7 @@ class Entrega extends Model
     {
         return [
             'status' => StatusEntrega::class,
+            'data_prevista' => 'date',
         ];
     }
 
