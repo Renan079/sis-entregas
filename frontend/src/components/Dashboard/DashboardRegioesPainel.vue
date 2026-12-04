@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  abrir: []
+  abrir: [regiaoId?: number | null]
 }>()
 
 const maiorTotal = computed(() => {
@@ -28,10 +28,12 @@ function percentual(total: number) {
       <div>
         <span class="painel-eyebrow">Planejamento</span>
         <h2>Entregas para organizar por região</h2>
-        <p>Onde existe maior volume aguardando carrada.</p>
+        <p>
+          Mostra quantas entregas sem carrada ativa existem em cada região.
+        </p>
       </div>
 
-      <button class="link-acao" type="button" @click="emit('abrir')">
+      <button class="link-acao" type="button" @click="emit('abrir', null)">
         Ver entregas
       </button>
     </header>
@@ -46,7 +48,7 @@ function percentual(total: number) {
         :key="regiao.regiao_id ?? regiao.nome"
         class="regiao-item"
         type="button"
-        @click="emit('abrir')"
+        @click="emit('abrir', regiao.regiao_id)"
       >
         <div class="regiao-topo">
           <strong>{{ regiao.nome }}</strong>

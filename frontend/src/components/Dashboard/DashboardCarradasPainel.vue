@@ -35,7 +35,9 @@ function rotaCarrada(carrada: DashboardCarrada) {
       <div>
         <span class="painel-eyebrow">Operação de hoje</span>
         <h2>Carradas de hoje</h2>
-        <p>Acompanhe o que está planejado e o que já saiu.</p>
+        <p>
+          Saídas do dia: em rota, planejadas para sair e finalizadas.
+        </p>
       </div>
 
       <button class="link-acao" type="button" @click="emit('abrir')">
@@ -63,6 +65,12 @@ function rotaCarrada(carrada: DashboardCarrada) {
             {{ carrada.total_entregas }} entrega(s)
             <template v-if="carrada.total_reentregas">
               · {{ carrada.total_reentregas }} reentrega(s)
+            </template>
+            <template v-if="carrada.veiculo">
+              · {{ carrada.veiculo.nome }}
+              <template v-if="carrada.veiculo.placa">
+                ({{ carrada.veiculo.placa }})
+              </template>
             </template>
           </small>
         </span>

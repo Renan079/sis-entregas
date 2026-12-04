@@ -23,8 +23,10 @@ function formatarQuantidade(valor: number) {
     <header class="painel-cabecalho">
       <div>
         <span class="painel-eyebrow">Atenção</span>
-        <h2>Pendências mais antigas</h2>
-        <p>Reentregas abertas que merecem atenção primeiro.</p>
+        <h2>Pendências de itens mais antigas</h2>
+        <p>
+          Saldos de produtos ainda em aberto ordenados pelos dias de espera.
+        </p>
       </div>
 
       <button class="link-acao" type="button" @click="emit('abrir')">

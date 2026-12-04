@@ -649,3 +649,22 @@
     width: fit-content;
   }
 }
+
+.mini-prazo {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.mini-prazo.atrasada {
+  background: #fee4e2;
+  color: #b42318;
+}
+
+.mini-prazo.proxima {
+  background: #ffedd5;
+  color: #c2410c;
+}

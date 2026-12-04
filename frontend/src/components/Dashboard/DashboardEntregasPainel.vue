@@ -22,6 +22,25 @@ function formatarDataHora(data: string | null) {
     timeStyle: 'short',
   }).format(valor)
 }
+
+function etiquetaPrazo(entrega: ProximasEntregas[number]): string | null {
+  if (!entrega.status_prazo) return null
+  const dias = entrega.dias_para_prazo
+
+  if (entrega.status_prazo === 'ATRASADA') {
+    const atraso = dias !== null ? Math.abs(dias) : null
+    return atraso ? `Atrasada (${atraso}d)` : 'Atrasada'
+  }
+
+  if (entrega.status_prazo === 'PROXIMA') {
+    if (dias === 0) return 'Vence hoje'
+    if (dias === 1) return 'Vence amanhã'
+    if (dias !== null && dias > 1) return `Vence em ${dias}d`
+    return 'Prazo próximo'
+  }
+
+  return null
+}
 </script>
 
 <template>
@@ -30,7 +49,9 @@ function formatarDataHora(data: string | null) {
       <div>
         <span class="painel-eyebrow">Fila operacional</span>
         <h2>Ainda sem carrada</h2>
-        <p>Pedidos mais antigos que continuam aguardando organização.</p>
+        <p>
+          Prioriza entregas com data prevista próxima/atrasada e pedidos mais antigos.
+        </p>
       </div>
 
       <button class="link-acao" type="button" @click="emit('abrir')">
@@ -53,6 +74,13 @@ function formatarDataHora(data: string | null) {
         <span class="pedido">
           <strong>{{ entrega.numero_pedido ? `#${entrega.numero_pedido}` : `#${entrega.id}` }}</strong>
           <small>{{ formatarDataHora(entrega.criada_em) }}</small>
+          <span
+            v-if="etiquetaPrazo(entrega)"
+            class="mini-prazo"
+            :class="entrega.status_prazo?.toLowerCase()"
+          >
+            {{ etiquetaPrazo(entrega) }}
+          </span>
         </span>
 
         <span class="cliente">

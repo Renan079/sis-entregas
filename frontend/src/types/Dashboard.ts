@@ -1,6 +1,7 @@
 export interface DashboardResumo {
   entregas_realizadas_mes: number
   aguardando_programacao: number
+  prazo_critico_entregas: number
 
   carradas_hoje: number
   carradas_planejadas_hoje: number
@@ -24,6 +25,9 @@ export interface DashboardEntrega {
   endereco: string
   status: string
   prioridade: string
+  data_prevista: string | null
+  status_prazo: 'ATRASADA' | 'PROXIMA' | 'NO_PRAZO' | null
+  dias_para_prazo: number | null
 
   regiao: {
     id: number | null

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { entregaService } from '@/services/entregaService'
 import { regiaoService } from '@/services/regiaoService'
@@ -12,6 +12,7 @@ import type {
   StatusEntrega,
 } from '@/types/Entrega'
 
+const route = useRoute()
 const router = useRouter()
 
 const entregas = ref<Entrega[]>([])
@@ -32,6 +33,47 @@ const filtros = reactive({
   alerta_prazo: '' as 'atrasadas' | 'proximas' | '',
   ordem: 'antigas' as 'antigas' | 'recentes',
 })
+
+function aplicarFiltrosDaUrl() {
+  const { busca, regiao_id, status, prioridade, alerta_prazo, ordem } = route.query
+
+  if (typeof busca === 'string') {
+    filtros.busca = busca
+  }
+
+  if (typeof regiao_id === 'string' && Number(regiao_id) > 0) {
+    filtros.regiao_id = Number(regiao_id)
+  }
+
+  if (typeof status === 'string') {
+    filtros.status = status as StatusEntrega | ''
+  }
+
+  if (typeof prioridade === 'string') {
+    filtros.prioridade = prioridade as PrioridadeEntrega | ''
+  }
+
+  if (alerta_prazo === 'atrasadas' || alerta_prazo === 'proximas') {
+    filtros.alerta_prazo = alerta_prazo
+  }
+
+  if (ordem === 'recentes' || ordem === 'antigas') {
+    filtros.ordem = ordem
+  }
+}
+
+function sincronizarUrl() {
+  const query: Record<string, string> = {}
+
+  if (filtros.busca.trim()) query.busca = filtros.busca.trim()
+  if (filtros.regiao_id) query.regiao_id = String(filtros.regiao_id)
+  if (filtros.status) query.status = filtros.status
+  if (filtros.prioridade) query.prioridade = filtros.prioridade
+  if (filtros.alerta_prazo) query.alerta_prazo = filtros.alerta_prazo
+  if (filtros.ordem !== 'antigas') query.ordem = filtros.ordem
+
+  router.replace({ query })
+}
 
 async function carregarEntregas(page = 1) {
   carregando.value = true
@@ -117,6 +159,7 @@ async function abrirHistorico(entrega: Entrega) {
 }
 
 function pesquisar() {
+  sincronizarUrl()
   carregarEntregas(1)
 }
 
@@ -128,6 +171,7 @@ function limparFiltros() {
   filtros.alerta_prazo = ''
   filtros.ordem = 'antigas'
 
+  sincronizarUrl()
   carregarEntregas(1)
 }
 
@@ -157,12 +201,12 @@ function prioridadeLabel(prioridade: PrioridadeEntrega) {
 }
 
 function formatarDataIso(dataIso: string) {
-  const partes = dataIso.split('-').map(Number)
-  if (partes.length !== 3 || partes.some(Number.isNaN)) {
+  const [ano, mes, dia] = dataIso.split('-').map(Number)
+  if (!ano || !mes || !dia) {
     return dataIso
   }
 
-  const data = new Date(partes[0]!, partes[1]! - 1, partes[2]!)
+  const data = new Date(ano, mes - 1, dia)
   return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
   }).format(data)
@@ -260,6 +304,7 @@ function entregaEmAberto(entrega: Entrega) {
 }
 
 onMounted(async () => {
+  aplicarFiltrosDaUrl()
   await carregarRegioes()
   await carregarEntregas()
 })
@@ -372,7 +417,7 @@ onMounted(async () => {
 
           <select
             v-model="filtros.ordem"
-            @change="carregarEntregas(1)"
+            @change="pesquisar"
           >
             <option value="antigas">
               Mais antigas primeiro
